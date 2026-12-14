@@ -1,0 +1,45 @@
+name: Sync Prism upstream
+on:
+  schedule:
+    - cron: '0 2 * * *' # 10:00 Asia/Shanghai
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: prism-main-sync
+
+jobs:
+  sync:
+    if: github.repository == 'byteMa0924/codex-prism' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync main without executing upstream code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY --jq .parent.full_name)" = XiGuaOhh/codex-prism
+          git init -q -b main
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags origin main
+          git reset --mixed origin/main
+          git fetch --no-tags https://github.com/XiGuaOhh/codex-prism.git refs/heads/main
+          upstream=$(git rev-parse FETCH_HEAD)
+          workflow=.github/workflows/sync-upstream.yml
+          base=$(git merge-base HEAD "$upstream")
+          git diff --exit-code --name-only "$base" HEAD -- . ":(exclude)$workflow"
+          git diff --exit-code --name-only "$base" "$upstream" -- .github/workflows
+          if [ "$base" = "$upstream" ]; then
+            echo "Already up to date: $upstream"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git read-tree "$upstream"
+          git restore --source=HEAD --staged -- "$workflow"
+          git diff --cached --exit-code --name-only "$upstream" -- . ":(exclude)$workflow"
+          commit=$(git commit-tree "$(git write-tree)" -p HEAD -p "$upstream" -m "Sync Prism from $upstream")
+          gh auth setup-git
+          git push origin "$commit:refs/heads/main"
