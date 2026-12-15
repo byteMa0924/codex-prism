@@ -896,7 +896,12 @@ const mascotRig = (function (G) {
     }
 
     const ears = resolvePart(p.ears, s.ears), paws = resolvePart(p.paws, s.paws), tail = resolvePart(p.tail, s.tail);
-    return [backProp, shadow, sh(tail), legs, sh(body), sh(mouth), sh(ears), sh(eyes), sh(paws), prop1, prop2, extraSym].filter(Boolean);
+    const costume = opts.winter ? winterDecor.buildWinterLayers({
+      kind, poseKey, bodyKey:s.body, body, tickIdx, reduced:!!opts.reduced,
+      hasTopProp:!!(prop1 && prop1.oy < body?.oy || prop2 && prop2.oy < body?.oy),
+    }) : null;
+    return [backProp, shadow, sh(tail), legs, sh(body), sh(ears), ...(costume ? costume.map(sh) : []),
+      sh(mouth), sh(eyes), sh(paws), prop1, prop2, extraSym].filter(Boolean);
   }
 
   const BLINK_SINGLE = ['half', 'closed', 'half'];
@@ -1272,7 +1277,7 @@ const mascotRig = (function (G) {
     let tickIdx = 0;
     let disposed = false;
     // Unlike parking, idle rest retains the last rendered frame and backing stores.
-    let parked = false, resting = false, restTimer = 0;
+    let parked = false, resting = false, scrolling = false, restTimer = 0;
     let vramReclaimed = false;
     const isHostDetached = () => !!(hostEl?.isConnected === false);
     const isVramSleepState = () => Boolean(disposed || parked || isDocHidden() || isHostSleeping() || isHostDetached());
@@ -1465,6 +1470,9 @@ const mascotRig = (function (G) {
     let miniPileEnabled = !!roster.minis;
     let orchestrator = !!options.orchestrator;
     let winter = !!options.winter;
+    const sameTeam = (a,b) => a === b || (a.length === b.length && a.every((id,i) => id === b[i]));
+    let winterPets = options.winterPets ?? ['cat','clawd','dragon','whale'];
+    let lineup = options.lineup ?? [];
     let prismaticCoat = readChromaSaved();
     const sharedSessionGates =
       !options.storage && hostEl && typeof hostEl === 'object'
@@ -2129,6 +2137,12 @@ const mascotRig = (function (G) {
       const safeRight = popoverRightWidth > 0 ? max(185, w - popoverRightWidth - 18) : rightReserveWidth > 0 ? maxX + 2 : w - 12;
       const leaderX = clampActorX(safeRight - 82);
       if (n === 1) return { [mains[0].id]: leaderX };
+      if (lineup.length) {
+        // The Dock shows left-to-right order. Slot one handles task reactions.
+        const order=lineup.filter(id=>actors[id]);
+        const step=min(62,max(28,floor((leaderX-max(16,minAx))/(n-1))));
+        return Object.fromEntries(order.map((id,i)=>[id,clampActorX(leaderX-step*(n-1-i))]));
+      }
       if (n === 2 && roster.c === 1 && roster.k === 1 && !roster.d && !roster.w) {
         const partnerX = clampActorX(leaderX - 66);
         return camp === 'claude' ? { clawd: leaderX, cat: partnerX } : { cat: leaderX, clawd: partnerX };
@@ -2662,8 +2676,9 @@ const mascotRig = (function (G) {
         const flip = inspectState ? inspectState.mirror : !!a.mirror;
         const snappedTy = round(Number(nodOffset || 0) / PX) * PX;
         const rc = a.lastRender, cw = a.canvas.width, ch = a.canvas.height;
+        const dressed=winter && winterPets.includes(a.kind);
         const ek = !inspectState && !st && !a.dragging && !a.ballisticActive && !a.leap && !(a.y < -3) && (effectivePose === 'idle' || effectivePose === 'sleep' || effectivePose === 'loaf')
-          ? [effectivePose, effectivePose === 'idle' ? (a.kind === 'clawd' || reducedMotion ? 0 : floor(localTick / 3) & 1) : effectivePose === 'loaf' && a.kind === 'cat' ? (floor(localTick / 4) & 1) : 0, sym, blinkStage, breath, earTwitch, clawSnap, eyeScan, crystalActive && (cBob ? 2 : 1), noSh, flip, hasRider, isChromaCat && `${phaseBucket}_${earSparkPhase}`, rimSig, eSig, round(a.x), round(a.stackedOn ? footYOf(a) : (a.y || 0)), a.kind === 'clawd' && winter ? 1 : 0].join('|')
+          ? [effectivePose, effectivePose === 'idle' ? (a.kind === 'clawd' || reducedMotion ? 0 : floor(localTick / 3) & 1) : effectivePose === 'loaf' && a.kind === 'cat' ? (floor(localTick / 4) & 1) : 0, sym, blinkStage, breath, earTwitch, clawSnap, eyeScan, crystalActive && (cBob ? 2 : 1), noSh, flip, hasRider, isChromaCat && `${phaseBucket}_${earSparkPhase}`, rimSig, eSig, round(a.x), round(a.stackedOn ? footYOf(a) : (a.y || 0)), dressed ? 1 : 0].join('|')
           : null;
         if (ek && rc.poseKey === effectivePose && rc.ek === ek && rc.cw === cw && rc.ch === ch) {
           perfStats.canvasSkips += 1; perfStats.evalSkips += 1; continue;
@@ -2673,7 +2688,7 @@ const mascotRig = (function (G) {
           sym, blinkStage, breath, earTwitch, clawSnap,
           clipParam: a.clipParam, reduced: reducedMotion,
           crystal: crystalActive, crystalBob: cBob, eyeScan, noShadow: noSh,
-          winter: a.kind === 'clawd' && winter,
+          winter: dressed,
           dir: a.faceDir || (a.vx < 0 || a.patrolDir < 0 ? 'left' : 'right'),
         });
 
@@ -3726,7 +3741,7 @@ const mascotRig = (function (G) {
     const faceToward = (from, to) => (!from || !to || to.x >= from.x ? 'right' : 'left');
 
     const isQS = (now = nowMs()) => dozing && !stageBusy() && !hasDozeTransition(now) && dAt > 0 && now - dAt >= qMs;
-    const isHbPaused = (now = nowMs()) => (resting && !inTrans() && !hasDozeTransition(now)) || isHostDetached() || parked || isDocHidden() || isHostSleeping() || isPpOpen() || (isWindowBlurred() && !inTrans()) || (reducedMotion && !inTrans()) || (isQS(now) && !inTrans());
+    const isHbPaused = (now = nowMs()) => (scrolling && !inTrans()) || (resting && !inTrans() && !hasDozeTransition(now)) || isHostDetached() || parked || isDocHidden() || isHostSleeping() || isPpOpen() || (isWindowBlurred() && !inTrans()) || (reducedMotion && !inTrans()) || (isQS(now) && !inTrans());
     const onHeartbeat = () => {
       if (disposed) return;
       const now = nowMs();
@@ -4114,7 +4129,13 @@ const mascotRig = (function (G) {
     };
     const onApproach = () => { if (yieldMode !== 'peek' && !sbYield && (dozing || nowMs() - lastActivityAt >= 1000)) markActivity(); };
     regEvs(hostEl, [['pointerenter', onApproach, { passive: true }], ['pointermove', onApproach, { passive: true }]]);
-    const onSbPointer = (evt) => { if (!disposed) setSbYield(isPtOverScrollBottom(evt?.clientX, evt?.clientY)); };
+    const onSbPointer = (evt) => {
+      // A sidebar hit cannot be the conversation's scroll-to-bottom button.
+      if (scrolling && evt.type==='pointermove' && !sbYield && !hostEl.contains(evt.target) &&
+          !evt.target?.closest?.('[data-scroll-to-bottom],[data-thread-scroll-to-bottom]')) return;
+      if (!disposed) setSbYield(!evt.target?.closest?.('[data-sidebar-navigation-root],[data-app-action-sidebar-scroll]') &&
+        isPtOverScrollBottom(evt.clientX, evt.clientY));
+    };
     const clearSbYield = () => { if (!disposed) setSbYield(false); };
     regEvs(doc, [['pointermove', onSbPointer, { passive: true }], ['pointerdown', onSbPointer, { passive: true }], ['pointerleave', clearSbYield, { passive: true }]]);
     regEvs(win, [['blur', clearSbYield, { passive: true }]]);
@@ -4164,7 +4185,7 @@ const mascotRig = (function (G) {
     renderAllFrames();
     syncHeartbeat();
 
-    const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth, winter, workbench];
+    const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth, winter, workbench, lineup, winterPets];
     return {
       setState(next = {}) {
         const prev = stVec();
@@ -4181,6 +4202,9 @@ const mascotRig = (function (G) {
         if (rw !== undefined) rightReserveWidth = nR(rw);
         if (or !== undefined) orchestrator = !!or;
         if (wn !== undefined) winter = !!wn;
+        if (next.winterPets && !sameTeam(next.winterPets,winterPets)) winterPets=next.winterPets;
+        const reordered=next.lineup!==undefined && !sameTeam(next.lineup,lineup);
+        if (reordered) lineup=next.lineup;
         if (rm !== undefined) {
           reducedMotion = resolveRm(rm);
           if (reducedMotion && !prev[10]) freezeMotion();
@@ -4208,13 +4232,24 @@ const mascotRig = (function (G) {
         const cur = stVec();
         if (cur.every((v, i) => v === prev[i])) return;
         if (mascotSpec !== prev[11] || quadEnabled !== prev[8]) {
-          if (syncRosterActors()) { resetHomePositions(false); syncPeekInteractivity(); }
+          if (syncRosterActors()) { if (!reordered) resetHomePositions(false); syncPeekInteractivity(); }
         } else if (miniPileEnabled !== prev[7]) {
           syncMiniDom(true);
           syncPeekInteractivity();
         }
         const rChg = leftReserveWidth !== prev[12] || rightReserveWidth !== prev[13];
-        if (camp !== prev[1]) {
+        if (reordered) {
+          markActivity();
+          // An explicit reorder ends a stack. Routine config sync leaves it alone.
+          for (const actor of activeMainActors()) {
+            if (actor.dragging || !actor.stackedOn) continue;
+            actor.stackedOn = null;
+            actor.perchUntil = 0;
+            rstEnt(actor);
+            actor.y = 0;
+          }
+          resetHomePositions(!reducedMotion);
+        } else if (camp !== prev[1]) {
           markActivity(); campHandoff(prev[1]);
           if (nowMs() - lastHandoffAt > 50) resetHomePositions(popoverRightWidth !== prev[0] || rChg);
         } else if (popoverRightWidth !== prev[0] || miniPileEnabled !== prev[7]) {
@@ -4439,6 +4474,12 @@ const mascotRig = (function (G) {
         };
       },
       getDebugState() { const snap = this.getLayoutSnapshot(); return { ...snap, habitat: { ...snap.habitat, preview: habitatPreview } }; },
+      // Leave drag physics, sleep deadlines and the current canvas intact.
+      scrollHold(on) {
+        if (disposed || scrolling === on) return;
+        scrolling = on;
+        syncHeartbeat();
+      },
       rest(on) {
         if (disposed || resting === on) return;
         resting = on;

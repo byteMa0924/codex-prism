@@ -19,11 +19,13 @@
 
 ---
 
-## Get v0.2.0
+## Get v0.3.2
 
-[Windows download](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.2.0/Codex-Prism-v0.2.0-Windows.zip) · [Release notes and upgrade steps](./CHANGELOG.md) · [GitHub Release](https://github.com/XiGuaOhh/codex-prism/releases/tag/v0.2.0)
+[Windows download](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.3.2/Codex-Prism-v0.3.2-Windows.zip) · [Release notes, upgrade and rollback](./CHANGELOG.md) · [GitHub Release](https://github.com/XiGuaOhh/codex-prism/releases/tag/v0.3.2)
 
-**Upgrading from an older version requires one full installation.** Run `npm.cmd run install:codex` in the new folder containing `package.json` and keep the folder in place. The installer reuses your settings and wallpapers. You can also [update a clean Git checkout](./CHANGELOG.md). Press **Alt + Shift + P → System** to confirm the version under **Live UI updates**.
+**On v0.2.0 through v0.3.1**, press **Alt + Shift + P → System → Live UI updates → Check for updates**. Choose **Install v0.3.2** and confirm. The signed UI update includes the new chat ripple fix and switch descriptions. Settings and wallpapers are preserved. The same card offers one offline rollback.
+
+**New installations or older versions without Live UI updates** need the complete ZIP. Extract it into a permanent folder and run `npm.cmd run install:codex` next to `package.json`. Keep your settings and wallpaper library. See the [upgrade guide](./CHANGELOG.md) for clean Git checkouts.
 
 ## Use native colors without installing Prism
 
@@ -49,10 +51,10 @@ Use **Alt + Shift + P** or the title bar prism. Drag the left edge to resize the
 
 | Tab | Features |
 | --- | --- |
-| Look | Obsidian, Charcoal, Crystal, and Alabaster previews. Follow Codex remembers a palette for each appearance. Picking the other brightness switches to manual mode. Native colors, accents, bubble materials, corners, edge light and glyph ripples are adjustable. |
+| Look | Obsidian, Charcoal, Crystal, and Alabaster previews. Follow Codex remembers a palette for each appearance. Picking the other brightness switches to manual mode. Native colors, accents, bubble materials, corners, edge light and glyph ripples are adjustable. Dot background and Immersive title bar have separate switches. Dot shares the current wallpaper. Choose Clear, Frosted or Focus for the title bar. Focus brightens the menu on hover or keyboard focus. |
 | Gallery | The bundled Prism Spectrum video, six locally drawn landscapes, favorites, recent selections and up to 16 local imports. Images support PNG, JPEG, WebP, GIF and AVIF up to 25 MB. MP4 and WebM videos up to 50 MB pause on blur by default. |
 | Motion | Off, Minimal, Smooth and Ultra, plus local UI and code fonts and ligatures. Smooth caret is scoped to focused rich text composers. Smooth and Ultra follow IME composition and snap across lines. The OS manages candidate windows and selection. Textareas and reduced motion keep the native caret. |
-| Pets | The cat and Clawd pair is the default. Choose one, two or all four companions, including the dragon and whale. Try drag, hold, stacking, miniature crabs, 11 time-based ornaments, the discovery log and optional winter effects. |
+| Pets | The cat and Clawd pair is the default. Turn on Custom team and click portraits to choose 1–4 companions. Drag names or press the arrow keys to reorder. Click a name to lead task reactions. Turn the switch off to restore Solo, Pair or All. Winter wardrobe lets you dress each pet individually. Typing snow has its own switch. Try dragging, holding, stacking, miniature crabs, 11 time-based ornaments and the discovery log. |
 | System | Enable Prism, choose language, restore hidden tabs, support the project or reset appearance without losing the gallery and favorites. |
 
 Under **System → Support Codex Prism**, [GitHub Star](https://github.com/XiGuaOhh/codex-prism) opens the repository so you can star it yourself. Choose **Sponsor** to show the bundled WeChat or Alipay code and scan it with your phone. The codes stay hidden by default. Prism does not handle payments or record donations.
@@ -84,6 +86,14 @@ Color sampling uses a local 40 × 28 thumbnail or one decoded video frame. The r
 - Send, model selection and reasoning effort share the current accent. Hover the context ring to see a usage bar. It turns amber at 80% and red at 92%. Panel and option animations respect reduced motion.
 - Up to six images fit side by side at standard widths. Smaller windows keep horizontal scrolling and bring new previews into view. The remove button sits inside the top right corner of each preview.
 
+### Conversation usage
+
+Under **Alt + Shift + P → Appearance → Conversation usage**, toggle the context capsule, cache hit rate and output speed separately. All three start enabled. The capsule sits beside the native context ring or below the controls in a narrow window.
+
+Context follows the ring's used percentage. Cache defaults to **Session**, dividing cached input tokens by total input tokens across the current conversation. Select **Latest request** for the most recent call. Hover or focus Cache to compare both percentages and exact token counts. Press Esc to dismiss.
+
+TPS divides the increase in cumulative output tokens by the seconds between two usage reports in the same turn, including tools and waits. A dash indicates missing or insufficient samples. The display uses numeric reports already delivered to this window and matches them to the active conversation. It keeps samples in memory, reads no chat text or session files, and makes no additional requests.
+
 ## Task feedback and rendering
 
 Open **Alt + Shift + P → Motion**. Each of the seven switches below starts on and saves independently. The Coding, Tests and Approval buttons preview the effects locally without running a command, sending a message or approving a request.
@@ -91,29 +101,33 @@ Open **Alt + Shift + P → Motion**. Each of the seven switches below starts on 
 | Task feedback | Behavior |
 | --- | --- |
 | Task glow | A single sweep traces the composer on start. A confirmed final response brings a return sweep. Stopping or encountering an error skips it. |
-| Task island | A compact status above the conversation shows activity and elapsed time from first observation. File counts and test results appear only when the current UI explicitly reports them. It dismisses automatically. |
+| Task progress at the top | A compact status above the conversation shows activity and elapsed time from first observation. File counts and test results appear only when the current UI explicitly reports them. It dismisses automatically. |
 | Pet workbench | The active companion gets a pixel terminal, safety goggles for tests and a sign for pending approval. Enable a pet first. Task reactions remain a separate choice. |
 
 Prism uses current-turn status markers, short activity labels and accessibility labels. Missing details fall back to a general working state. Choose Smooth or Ultra for animation. Reduced motion keeps status feedback static.
 
 | Rendering | Behavior |
 | --- | --- |
-| Adaptive frame rate | Sample existing visual frames, back off under sustained load and restore detail gradually as timing stabilizes. |
+| Adaptive frame rate | Reduce decorative work under sustained load. Hold routine pet animation during scrolls and fast sidebar sweeps. Dragging and landing still run. |
 | High refresh rate | Estimate refresh from animation callbacks. Pointer lighting gets priority over larger background surfaces. |
 | Long conversations | From 24 turns onward, limit bubble lighting to nearby turns and the latest one. Skip distant blur and shadows while preserving content, search, selection and scroll layout. |
-| Deep sleep | Hidden or minimized windows release optical canvases, lens maps and pet renderers and pause video. Restore on visibility. Visible but unfocused windows follow the two pause preferences below. |
+| Free effects when hidden | Hidden or minimized windows release optical canvases, lens maps and pet renderers and pause video. Restore on visibility. Visible but unfocused windows follow the two pause preferences below. |
+
+## New chat background characters
+
+Select **Look → Character ripples → New chat** or **All**. In Smooth or Ultra mode with positive intensity and Lightweight Prism off, characters keep moving slowly during typing, text composition, idle time and sidebar sweeps. Move the pointer back over the chat for interactive ripples. Scrolling pauses drawing until the view settles. System reduced motion settings still apply.
 
 ## Smart power saving
 
-**Motion → Smart power saving** has five independent switches. All start on and retain your existing appearance choices. Video resumes once all applicable pause conditions have cleared.
+Hover over any switch to see its description. **Motion → Smart power saving** has five independent switches. All start on and retain your existing appearance choices. Video resumes once all applicable pause conditions have cleared.
 
 | Switch | Behavior |
 | --- | --- |
-| Render on demand | After about 4.8 seconds without interaction, rest idle pets and decorations in place. Pointer, keyboard or task activity wakes them. |
-| Adaptive video rate | Spectrum uses one 1080p player and switches between 30 fps for reading and 60 fps for interaction at one-second fragment boundaries. Playback speed stays constant. |
-| Freeze while scrolling | Hold the current video frame while scrolling through a thread. Scrolling inside the editor alone does not trigger this. |
-| Save power on blur | Pause video and decorations while the window is unfocused. Task status stays visible. To keep playing on blur, also turn off **Gallery → Pause video on blur**. |
-| Prioritize typing | Hold video and defer new glass maps during input and IME composition. Resume about 300 ms after input stops. |
+| Pause idle effects | After about 5 seconds, rest idle pets and the glow. New chat ripples keep moving slowly. Moving over the sidebar leaves resting pets asleep. |
+| Lower video FPS when idle | Spectrum uses one 1080p player and switches between 30 fps for reading and 60 fps for interaction at one-second fragment boundaries. Playback speed stays constant. |
+| Pause video while scrolling | Hold the current video frame until scrolling settles in the thread or sidebar. With adaptive frame rate enabled, fast sidebar sweeps also hold the frame. Scrolling inside the editor alone does not trigger this. |
+| Pause effects on blur | Pause video and decorations while the window is unfocused. Task status stays visible. To keep playing on blur, also turn off **Gallery → Pause video on blur**. |
+| Pause video while typing | Hold video and defer new glass maps during input and IME composition. Resume about 300 ms after input stops. |
 
 The alternate Spectrum rendition adds about 8.2 MB. Both encodings transfer to the renderer only for this wallpaper and use a single decode timeline. Unsupported players fall back to the standard loop. Fast local imports use an optional presentation cap near 30 fps with the original decoder and unchanged file. Oversized frames, costly copies and slow presentation fall back to native playback. Savings depend on hardware, window size and content.
 
@@ -153,13 +167,15 @@ npm run probe
 
 ### Live UI updates
 
-When upgrading an older installation, run `npm run install:codex` once from the new complete folder. Keep the folder in place. The new Prism daemon is required for live updates.
+You can update directly from v0.2.0 through v0.3.1, including installations that already received a live UI update. The service keeps its original version. Prism saves the usage display preferences locally on older hosts. A full installation migrates them the next time you save a setting. Network retries and multi-window diagnostics require a full installation of v0.2.3 or later.
 
 1. Open **Alt + Shift + P → System → Live UI updates**. Choose **Check for updates** to request the latest [stable GitHub release](https://github.com/XiGuaOhh/codex-prism/releases). There are no automatic checks.
 2. Review the version and size, then confirm. The daemon downloads the UI package and validates the publisher signature, version and file list. It switches connected main and detached chat windows without closing Codex. Wallpapers can briefly reload. Finish any wallpaper import first.
 3. Prism saves the change only after all participating windows pass health checks. Use **Restore** for one offline rollback. If switching fails, Prism attempts to restore affected windows. For a broken dock, run `npm run update:reset` from the installation folder. This moves the cache to a backup and restores the bundled UI, restarting the Prism daemon only if it was running. Preferences and the wallpaper library are preserved.
 
-The signed cache lives in `%USERPROFILE%\.codex-prism\ui-update.json`. It is verified again at startup and ignored on a new base version. A signature verifies origin. The signed UI still runs code inside the client window. Install only trusted releases. Live updates cover compatible Prism UI scripts and styles. Changes to the daemon, configuration format, assets or installation require a full installation. See the [maintainer guide](./UPDATES.md).
+The signed cache lives in `%USERPROFILE%\.codex-prism\ui-update.json`. It is verified again at startup and ignored on a new base version. A signature verifies origin. The signed UI still runs code inside the client window. Install only trusted releases. Live updates cover compatible Prism UI scripts and styles. Updates that require a new service, file format, asset or launcher still need a full installation. See the [maintainer guide](./UPDATES.md).
+
+On the v0.2.0 service the new Dot, title bar, team and clothing preferences use a dedicated window storage key, `codex-prism:view-v1`. If storage is unavailable, these choices only apply to the current window. They migrate into the regular settings file on the first settings save after a full installation of v0.2.1 or later.
 
 ### Uninstall
 

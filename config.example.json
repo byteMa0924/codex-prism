@@ -24,6 +24,13 @@
   "onDemand": true,
   "smartVideo": true,
   "nativeExport": true,
+  "dotBackground": true,
+  "contextCapsule": true,
+  "cacheHitRate": true,
+  "cacheScope": "session",
+  "outputTps": true,
+  "immersiveTitle": true,
+  "titleStyle": "veil",
   "deepSleep": true,
   "highRefresh": true,
   "taskFlow": true,
@@ -62,8 +69,12 @@
     "sleepOnIdle": true,
     "taskReactions": true,
     "group": "pair",
+    "customTeam": false,
+    "lineup": [],
     "minis": false,
     "winter": false,
+    "winterPets": ["cat", "clawd", "whale", "dragon"],
+    "snow": false,
     "habitat": "auto"
   }
 }
