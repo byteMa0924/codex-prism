@@ -1,4 +1,4 @@
-/* Codex Prism Dock · GPL-3.0-only · 2026-12-14
+/* Codex Prism Dock · GPL-3.0-only · 2026-12-14 · Modified 2026-12-18
  * Only trusted paths go into SVG. Filenames and labels are always text nodes. */
 const paths = {
   appearance:'M12 3a9 9 0 1 0 0 18c1.7 0 2.1-1.4 1.3-2.6-1.1-1.7.1-3.5 2.2-3.5H18a3 3 0 0 0 3-3C21 7 17 3 12 3ZM7.4 11h.1m2.4-3.8h.1m4.2.1h.1m2.8 3.2h.1',
@@ -145,6 +145,21 @@ function nativeExportCard(ui) {
     note(text('在设置 → 外观中导入对应主题。仅包含配色和字体，关闭 Prism 后也能用。','Import into the matching theme in Settings → Appearance. Colors and fonts work without Prism.')),manual);
   return group;
 }
+function calendarSettings(ui){
+  const {enabled,show}=heat.prefs;
+  const record=text('记录每日 Token 用量','Track daily token usage');
+  const display=text('首页显示热力图','Show heatmap on home');
+  const clear=text('清空记录','Clear history');
+  return card(heading(text('用量热力图','Usage heatmap')),
+    line(record,toggle(record,enabled,on=>heat.change({enabled:on}),
+      text('只汇总开启后收到的用量数字，不读取历史对话，也不上传。','Count only new usage reports locally. No chat history or uploads.'))),
+    note(text('从开启时起，仅在本机保留近 365 天的每日 Token 总量和会话次数。关闭后停止统计，保留已有记录。',
+      'Keep up to 365 days of daily token and session counts on this device, starting now. Turning off pauses tracking and keeps history.')),
+    enabled && line(display,toggle(display,show,on=>heat.change({show:on}),
+      text('隐藏首页卡片时仍会统计。要暂停统计，请关闭上方的记录开关。','Hiding the card keeps tracking active. Turn off tracking above to pause.'))),
+    button('chip',clear,()=>ui.ask(text('清空本机所有热力图记录？此操作无法撤销。','Clear all local heatmap data? This cannot be undone.'),
+      text('确认清空','Clear data'),()=>heat.change({},true))));
+}
 function appearanceView(ui) {
   const usageToggle=(key,label,help)=>line(label,toggle(label,config[key],on=>patchConfig({[key]:on}),help));
   const themes = el('div','theme-grid');
@@ -207,6 +222,7 @@ function appearanceView(ui) {
       usageToggle('outputTps',text('输出速度 · TPS','Output speed · TPS'),text('显示两次用量更新之间平均每秒输出的 token 数，包含等待时间。','Show average output tokens per second between reports, including waits.')),
       config.outputTps && note(text('TPS 是两次用量更新之间每秒输出的 token 数，包含等待时间。样本不足时显示 —。',
         'TPS counts output tokens per second between usage reports, including waits. A dash means there is not enough data.'))),
+    calendarSettings(ui),
     card(line(el('span','tint-label',autoLabel,tintStrip),
           toggle(autoLabel,autoOn,on=>patchConfig(on?{accent:'follow',autoTint:true}:{autoTint:false}),
             text('从壁纸提取强调色。手动选择强调色会关闭自动取色。','Pick an accent from the wallpaper. Choosing an accent manually overrides it.'))),
@@ -343,7 +359,7 @@ function motionView(ui) {
       option('taskFlow',text('任务流光','Task glow'),
         text('任务开始或完成时，输入框边缘会闪过一道光。','A light runs around the input box when a task starts or finishes.')),
       option('taskIsland',text('顶部任务进度','Task progress at the top'),
-        text('在窗口顶部显示当前步骤、耗时和已报告的文件数与测试结果。','Show the current step, elapsed time and any reported file counts or test results.')),
+        text('显示当前步骤和用时，切换对话或窗口可续计。文件数和测试结果由 Codex 提供。','Show the current step and keep time across chats and windows. File counts and test results come from Codex.')),
       option('petWorkbench',text('桌宠工作台','Pet workbench'),
         text('写代码、测试或等待确认时，桌宠会换上对应的道具。','Pets use different props for coding, testing and approval requests.')),
       !config.mascot.enabled && note(text('在「伙伴」中打开桌宠即可看到工作台。','Enable a companion in Pets to see its desk.')),
@@ -365,7 +381,7 @@ function motionView(ui) {
       option('freezeOnScroll',text('滚动时暂停视频','Pause video while scrolling'),
         text('滚动正文或左栏时定格，停稳后续播。开启自适应帧率时，快速划过左栏也会定格。','Hold the video while scrolling a chat or the sidebar. With adaptive frame rate on, fast sidebar sweeps also pause it.')),
       option('blurSaver',text('切换窗口时暂停动效','Pause effects on blur'),
-        text('要让后台视频继续播放，请同时关闭此项和「壁纸 → 失焦时暂停视频」。','Pause video and lighting when switching windows. To keep video playing, also turn off Pause video on blur in Gallery.')),
+        text('暂停视频和光效，任务进度照常更新。后台播放需同时关闭此项和「壁纸 → 失焦时暂停视频」。','Pause video and lighting while task progress stays live. For background playback, turn off both this and Pause video on blur in Gallery.')),
       option('inputPriority',text('打字时暂停视频','Pause video while typing'),
         text('打字或选词结束约 0.3 秒后续播。新对话的字符波纹保持动态。','Pause video and defer glass updates during typing and IME composition. Video resumes after about 0.3 s. New chat ripples keep moving.'))),
     card(heading(text('性能','Performance')),
