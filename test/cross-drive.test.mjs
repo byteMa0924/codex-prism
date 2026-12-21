@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-20. Windows update recovery by Ghost1827 (#14). */
 /* Codex Prism · GPL-3.0-only · Windows package paths and offline repairs. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,9 +28,10 @@ function verify(root,image,source=native){
       [CodexPrismNative]::MatchesPackageImage($env:TEST_ROOT,$env:TEST_IMAGE)
     `],{encoding:'utf8',windowsHide:true,timeout:15000,env:{...process.env,TEST_ROOT:root,TEST_IMAGE:image,TEST_NATIVE:source}}).trim();
 }
-test('package identity accepts the WindowsApps junction and rejects a different image',windows,t=>{
+test('package identity accepts a junction and rejects a different same-named executable',windows,t=>{
   const dir=temp(t),real=path.join(dir,'Package'),alias=path.join(dir,'WindowsApps');
   const rel='app/ChatGPT.exe',other=path.join(dir,'other',rel);
+  assert.equal(path.basename(other),path.basename(path.join(real,rel)));
   for(const f of [path.join(real,rel),other]){
     fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,'fixture');
   }

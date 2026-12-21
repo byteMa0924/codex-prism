@@ -1,5 +1,89 @@
 # 更新日志 · Changelog
 
+## [v0.4.0](https://github.com/XiGuaOhh/codex-prism/releases/tag/v0.4.0) · 2026-12-21
+
+### Linux 桌面端支持
+
+感谢 [@Coooood147](https://github.com/Coooood147) 在 [#16](https://github.com/XiGuaOhh/codex-prism/pull/16) 中贡献 Linux 支持和 Ubuntu 实机验证。
+
+- 新增应用菜单入口和登录自启动，重新安装时保留已关闭的自启动设置。适配 Linux 菜单栏、侧栏及对话上下边缘的壁纸过渡。
+- 普通入口已打开客户端时，Prism 保留会话并提示手动重开。通知不可用时依次尝试 Zenity、KDialog 和 xmessage，弹窗工具启动后立即报错会切换到下一个。
+- [下载 Linux 完整包](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.4.0/Codex-Prism-v0.4.0-Linux.tar.gz)，使用 Node.js 22+ 和原生桌面客户端。解压后在包含 `package.json` 的目录运行 `node bin/codex-prism.mjs install`，无需 sudo。保存工作并完全退出客户端，再从应用菜单启动 **Codex (Prism)**。首次启动会在本机回环地址开启随机调试端口，请仅在可信环境中使用。
+
+**Windows**　已使用 v0.3.11 可继续使用。需要升级时，请解压 [Windows 完整包](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.4.0/Codex-Prism-v0.4.0-Windows.zip) 到长期保留的目录，运行 `npm.cmd run install:codex`。设置与图库保留。新版启动器和后台需要完整安装，本次不提供界面热更新包。Wallpaper Engine 集成仍仅支持 Windows。
+
+### Linux desktop support
+
+Thanks to @Coooood147 for the native launcher, XDG autostart, wallpaper transitions and Ubuntu testing in #16. Reinstallation respects disabled autostart. If notifications fail, Prism tries desktop dialogs in sequence and skips helpers that fail immediately. Running sessions stay open.
+
+**Linux**　Extract the Linux archive and run `node bin/codex-prism.mjs install` as your desktop user with Node.js 22+ and the native desktop app. Save your work, quit the app fully and open **Codex (Prism)** from the applications menu. The launcher opens a random loopback debugging port. Use it only in a trusted environment.
+
+**Windows**　You can stay on v0.3.11. To upgrade, extract the Windows ZIP and run `npm.cmd run install:codex`. This release requires a full installation and has no live UI package. Wallpaper Engine remains Windows-only.
+
+[中文安装说明](https://github.com/XiGuaOhh/codex-prism/blob/v0.4.0/README.zh-CN.md) · [Setup](https://github.com/XiGuaOhh/codex-prism/blob/v0.4.0/README.md) · [SHA-256](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.4.0/SHA256SUMS.txt) · [Compare](https://github.com/XiGuaOhh/codex-prism/compare/v0.3.11...v0.4.0)
+
+## [v0.3.11](https://github.com/XiGuaOhh/codex-prism/releases/tag/v0.3.11) · 2026-12-21
+
+### 用量显示与输入响应
+
+- 模型名称变长或工具栏宽度变化时，缓存、TPS 和上下文用量会重新定位。空间不足时另起一行，保留模型按钮的点击区域。
+- 开启自适应帧率时，输入和中文组词期间推迟部分装饰计算。关闭打字暂停后，动态壁纸可继续播放。
+- 完整安装后，Wallpaper Engine 缓存场景在自适应帧率开启且对应暂停选项关闭时，输入或滚动期间降至最高 16 帧/秒。跳过损坏帧、缓和突然增亮，并减少繁忙时误重载。
+
+**界面热更新**　v0.2.0 至 v0.3.10 可按 **Alt + Shift + P → 系统 → 界面热更新 → 检查更新**，直接更新用量显示和输入优化。
+
+**完整升级**　如需 Wallpaper Engine 后台改进，请[下载 Windows 完整包](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.3.11/Codex-Prism-v0.3.11-Windows.zip)，解压到长期保留的目录，在包含 `package.json` 的目录运行 `npm.cmd run install:codex`。无需卸载，保留设置和图库。
+
+### Composer layout and input responsiveness
+
+- Usage stats move when the model picker changes width and wrap onto a separate row when space runs out.
+- Adaptive FPS defers decorative work during typing and IME composition. Wallpapers keep playing when typing pause is off.
+- The full Windows upgrade caps cached Wallpaper Engine scenes at 16 fps while typing or scrolling with adaptive FPS on and the corresponding pause option off. It also skips damaged frames, softens brightness spikes and tolerates delayed heartbeats.
+
+Use **Alt + Shift + P → System → Live UI update** on v0.2.0 through v0.3.10 for the UI fixes. For Wallpaper Engine improvements, extract the Windows ZIP and run `npm.cmd run install:codex` next to `package.json`. Settings and wallpapers are preserved.
+
+[安装说明 / Setup](https://github.com/XiGuaOhh/codex-prism/blob/v0.3.11/README.zh-CN.md) · [SHA-256](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.3.11/SHA256SUMS.txt) · [对比 v0.3.10 / Compare](https://github.com/XiGuaOhh/codex-prism/compare/v0.3.10...v0.3.11)
+
+## [v0.3.10](https://github.com/XiGuaOhh/codex-prism/releases/tag/v0.3.10) · 2026-12-21
+
+### Wallpaper Engine 壁纸支持 · Windows
+
+**本版需要完整升级。** [下载 Windows 完整包](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.3.10/Codex-Prism-v0.3.10-Windows.zip)，解压到长期保留的目录，在包含 `package.json` 的目录运行 `npm.cmd run install:codex`。无需卸载旧版，保留设置和图库。使用 Git 的用户可在干净的 main 分支运行 `git pull --ff-only` 后重新安装。本版不提供界面热更新附件。
+
+- 按 **Alt + Shift + P → 壁纸**，先开启图库壁纸，再从 Wallpaper Engine 区域选择兼容的场景、视频或本地项目。支持省电循环、实时播放和独立音频开关，重启后恢复上次选择。场景需先运行 Steam 版 64 位 Wallpaper Engine。
+- 大视频按需读取，兼容的高码率 WebM 使用小段循环缓冲。竖屏视频在横屏窗口自动适配。网页项目只读取兼容的本地预设视频或预览图，不执行网页脚本。
+- 功能默认关闭。未安装或没有兼容壁纸时自动隐藏，普通图库照常使用。无需另装 Python 或 FFmpeg。
+
+### Wallpaper Engine support for Windows
+
+**Full installation required.** Extract the [Windows ZIP](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.3.10/Codex-Prism-v0.3.10-Windows.zip) into a permanent folder and run `npm.cmd run install:codex` next to `package.json`. Existing settings and wallpapers are preserved. This release has no live UI package.
+
+Open **Alt + Shift + P → Wallpaper**, enable the gallery and choose a compatible wallpaper. Scenes require the 64-bit Steam edition of Wallpaper Engine to be running. Choose an energy-saving loop or live playback and control audio separately. Large videos load on demand. Web projects use supported local video presets or previews only. The integration is optional and hidden when no compatible items are available.
+
+[安装说明 / Setup](https://github.com/XiGuaOhh/codex-prism/blob/v0.3.10/README.zh-CN.md) · [SHA-256](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.3.10/SHA256SUMS.txt) · [对比 v0.3.9 / Compare](https://github.com/XiGuaOhh/codex-prism/compare/v0.3.9...v0.3.10)
+
+## [v0.3.9](https://github.com/XiGuaOhh/codex-prism/releases/tag/v0.3.9) · 2026-12-20
+
+### 渲染优化与 Windows 更新恢复
+
+- **界面热更新**　壁纸模糊为 0 时跳过滤镜。任务岛和桌宠工作台都不显示详情时，减少任务扫描。输入框边缘光效复用已测量的位置和画布。感谢 [@wmy5555 的 PR #13](https://github.com/XiGuaOhh/codex-prism/pull/13)。
+- **Windows 完整版**　Codex 更新后自动重启时，如果 Prism 在同一次更新中连续两次检测到无法连接，Prism 会询问是否重新打开 Codex。默认选「否」，90 秒不操作也会跳过。选择「是」后，请保存工作并在 10 分钟内从托盘退出。Prism 不会强制关闭 Codex。在此期间意外退出也可能触发一次重开。若检测到你已自行重开，则跳过恢复。感谢 [@Ghost1827 的 PR #14](https://github.com/XiGuaOhh/codex-prism/pull/14)。
+
+### 如何更新
+
+- 只需渲染优化，v0.2.0 至 v0.3.8 可按 **Alt + Shift + P → 系统 → 界面热更新 → 检查更新**，选择 **更新到 v0.3.9**。保留设置和壁纸，支持一次离线回退。
+- 首次安装或需要更新恢复，请解压 [Windows 完整包](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.3.9/Codex-Prism-v0.3.9-Windows.zip)，在包含 `package.json` 的目录运行 `npm.cmd run install:codex`。无需先卸载。详见[中文说明](https://github.com/XiGuaOhh/codex-prism/blob/v0.3.9/README.zh-CN.md)。
+
+### English
+
+Prism skips the wallpaper filter at zero blur and reduces repeated scans for task details and composer lighting. The full Windows build adds an optional recovery prompt after Codex updates.
+
+If Prism cannot connect after Codex restarts for an update, two checks for the same update trigger a prompt. No is the default. The prompt times out after 90 seconds. If you choose Yes, save your work and quit Codex from the tray within 10 minutes. Prism never forces Codex to close. Any exit during that window, including a crash, can trigger one restart. Recovery is skipped if Prism detects that Codex has already reopened.
+
+On v0.2.0 through v0.3.8, use **Alt + Shift + P → System → Live UI updates → Check for updates → Install v0.3.9** for rendering improvements. For a new installation or Windows update recovery, follow the [full installation guide](https://github.com/XiGuaOhh/codex-prism/blob/v0.3.9/README.md).
+
+[SHA-256](https://github.com/XiGuaOhh/codex-prism/releases/download/v0.3.9/SHA256SUMS.txt) · [对比 v0.3.8 / Compare](https://github.com/XiGuaOhh/codex-prism/compare/v0.3.8...v0.3.9)
+
 ## [v0.3.8](https://github.com/XiGuaOhh/codex-prism/releases/tag/v0.3.8) · 2026-12-19
 
 修复了 [Issue #5](https://github.com/XiGuaOhh/codex-prism/issues/5) 中单行输入框的平滑光标偏长、偏下问题。首页和会话底部的光标现在都按文字行居中。感谢 @Swimming520 提供对比截图并复测。

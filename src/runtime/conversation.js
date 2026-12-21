@@ -1,3 +1,5 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for v0.3.11. */
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-20. Rendering optimizations by wmy5555 (#13). */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-18
  * Bind the upstream horizon, ripple field and pointer optics to visible Codex
  * surfaces. Never replace transcript nodes or animate historical turns. */
@@ -48,9 +50,46 @@ function mountConversation() {
   const tasks = mountTaskSignals(scheduleTaskScan);
   const liveBlock = '[data-live-response-surface] :is(p,li,pre,h1,h2,h3), [data-response-update-host]';
   const watchFor = composerSel + ', ' + titlebarSel + ', [data-user-message-bubble], [data-app-shell-main-surface], [data-live-response-surface], ' + taskMarkers + ',' + taskKeyNode;
+  const watchWithDetails = watchFor + ',' + taskDetails;
+  const removedWithDetails = taskApproval + ',' + taskDetails;
   const active = new Set();
   const resize = new ResizeObserver(scheduleScan);
   const observed = new Set();
+  // Linux positions the footer outside the scrolling column. Size the fade
+  // when either box resizes. CSS tracks the scroll offset without JS writes.
+  let fadeColumn, fadeFooter;
+  const fadeResize = new ResizeObserver(entries=>{
+    if (!fadeColumn) return;
+    const style=fadeColumn.style;
+    for (const entry of entries) {
+      const height=entry.borderBoxSize[0].blockSize+'px';
+      if (entry.target===fadeFooter) style.setProperty('--cp-footer-height',height);
+      if (entry.target===fadeColumn.parentElement) {
+        style.setProperty('--cp-port-height',height);
+        style.setProperty('--cp-port-inset',entry.contentRect.y+'px');
+      }
+    }
+    setAttr(fadeColumn,'data-cp-thread-fade','1');
+  });
+  function syncThreadFade(box) {
+    const enabled = box && de.dataset.codexOs==='linux' && !config.performanceMode &&
+      !config.reduceCodexMotion && (config.wallpaper.enabled || (config.ambientGlow && config.intensity>0));
+    const footer = enabled ? box.closest('[data-thread-scroll-footer]')?.parentElement : null;
+    const scroll = footer?.parentElement;
+    const column = scroll?.matches('[data-app-action-timeline-scroll]') && scroll.firstElementChild;
+    if (column===fadeColumn && footer===fadeFooter) return;
+    if (fadeColumn) {
+      fadeResize.disconnect();
+      fadeColumn.removeAttribute('data-cp-thread-fade');
+      for (const key of ['--cp-port-height','--cp-port-inset','--cp-footer-height']) fadeColumn.style.removeProperty(key);
+      fadeColumn=fadeFooter=null;
+    }
+    if (!column || column===footer || !column.querySelector(':scope > [data-thread-user-message-navigation-content]')) return;
+    fadeColumn=column;
+    fadeFooter=footer;
+    fadeResize.observe(scroll);
+    fadeResize.observe(footer,{box:'border-box'});
+  }
   function animate(el, frames, opts) {
     if (!moving() || config.reduceCodexMotion || paused() || !el?.animate) return;
     const anim = el.animate(frames, opts);
@@ -82,7 +121,6 @@ function mountConversation() {
       });
     }
     rim.rescanNow();
-    rim.mountNewBoxes();
   }
   // The home field keeps a slow clock of its own. Typing and sidebar
   // traversal may cancel the full scene without cancelling the next glyph.
@@ -340,6 +378,7 @@ function mountConversation() {
     if (composer !== next) { endTyping(); endScroll(); releaseRim(); composer = next; rimDirty=true;pickerOpen=false; }
     if (pane !== main) { releaseSky(); pane = main; }
     const targets = new Set([...candidates, ...(pane ? [pane] : [])]);
+    syncThreadFade(composer);
     for (const el of observed) if (!targets.has(el)) { resize.unobserve(el); observed.delete(el); }
     for (const el of targets) if (!observed.has(el)) { observed.add(el); resize.observe(el); }
     home = !!composer && !composer.closest('[data-composer-placement="thread"],[data-thread-find-composer],[data-thread-scroll-footer]');
@@ -385,8 +424,19 @@ function mountConversation() {
   }
   const observer = new MutationObserver(changes => {
     if (disposed || !config.enabled) return;
+    const details = needsTaskDetails();
+    const added = details ? watchWithDetails : watchFor;
+    const removed = details ? removedWithDetails : taskApproval;
     let count = 0;
     for (const change of changes) {
+      // Replacing a text node cannot add controls or change turn identity.
+      // Keep the existing deferred geometry pass while scrolling.
+      if (!scrolled && change.type==='childList' &&
+          (!details || (typing && composer?.contains(change.target) && change.target.closest?.(editorSel))) &&
+          change.addedNodes.length<=1 && change.removedNodes.length<=1 &&
+          change.addedNodes[0]?.nodeType!==1 && change.removedNodes[0]?.nodeType!==1) continue;
+      if(!details && (change.attributeName==='data-tool-kind' || change.attributeName==='data-test-status' ||
+          change.attributeName==='data-changed-file-count'))continue;
       if(change.attributeName==='data-app-action-sidebar-thread-selected'){
         controls.turnChanged();
         continue;
@@ -419,7 +469,7 @@ function mountConversation() {
         }
         // The last layout pass can predate a task started during auto-scroll.
         // Follow that task even when a reused button leaves the control set.
-        if (change.attributeName !== 'aria-label' || (tasks.active && change.target.closest('[data-turn-summary-slot],[data-turn-disclosure-button]')) || (composer?.contains(change.target) &&
+        if (change.attributeName !== 'aria-label' || (details && tasks.active && change.target.closest('[data-turn-summary-slot],[data-turn-disclosure-button]')) || (composer?.contains(change.target) &&
             (change.target.matches(taskControls) || (tasks.active && change.target.matches('button'))))) scheduleTaskScan();
         continue;
       }
@@ -429,13 +479,13 @@ function mountConversation() {
           historyWindow.dirty();scheduleScan();break;
         }
       }
-      if(streaming && (change.target.closest?.('[data-activity-text-slot]') ||
-        (change.removedNodes.length && [...change.removedNodes].some(n=>n.nodeType===1 && n.matches(taskDetails)))))scheduleTaskScan();
+      if(streaming && ((details && change.target.closest?.('[data-activity-text-slot]')) ||
+        (change.removedNodes.length && [...change.removedNodes].some(n=>n.nodeType===1 && n.matches(removed)))))scheduleTaskScan();
       if (composer && (!composer.isConnected || (composer.contains(change.target) &&
           [...change.removedNodes].some(node=>node.nodeType===1 && (node.matches(taskControls) || node.querySelector(taskControls)))))) scheduleTaskScan();
       for (const el of change.addedNodes) {
         if (el.nodeType !== 1 || el.matches('canvas,.cp-smooth-caret,.cp-atmosphere,#codex-prism-mascot-host') || el.closest('#codex-prism-mascot-host')) continue;
-        if (el.matches(watchFor) || el.querySelector(watchFor)) {
+        if (el.matches(added) || (el.firstElementChild && el.querySelector(added))) {
           if(el.matches(taskKeyNode) || (!composer?.contains(el) && el.querySelector(taskKeyNode)))controls.turnChanged();
           if (el.matches(titlebarSel) || el.querySelector(titlebarSel)) dock?.schedulePosition();
           if(config.longChat && (el.hasAttribute('data-turn-transcript') || el.querySelector('[data-turn-transcript]')))historyWindow.dirty();
@@ -482,7 +532,8 @@ function mountConversation() {
   function prioritize(ev) {
     if (!composer?.contains(ev.target)) return;
     if (ev.type==='input') hold(180);
-    if (!config.inputPriority || !ev.target.closest?.(editorSel)) return;
+    // Delay lens regeneration and decorative work independently of video pause.
+    if ((!config.inputPriority && !config.adaptiveFps) || !ev.target.closest?.(editorSel)) return;
     if (ev.type==='compositionstart') composing=true;
     if (ev.type==='compositionend') composing=false;
     if (!typing) {
@@ -505,6 +556,7 @@ function mountConversation() {
     cancelAnimationFrame(rescanId);rescanId=0;
     endTyping(); clearTimeout(idleTimer);idleTimer=holdUntil=0;endScroll();
     resize.disconnect();observed.clear();observer.disconnect();
+    syncThreadFade(null);
     for(const anim of active)anim.cancel();
     if(sleeping && !disposed)feedback.suspend();else feedback.clear();
     controls.destroy();tasks.destroy();glass.destroy();
@@ -514,7 +566,7 @@ function mountConversation() {
   }
   function refresh() {
     readingClock.apply();
-    if (!config.enabled || !config.inputPriority) endTyping();
+    if (!config.enabled || (!config.inputPriority && !config.adaptiveFps)) endTyping();
     focusBudget();
     const hidden=config.enabled && config.deepSleep && doc.hidden;
     if(hidden) {

@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-20. Rendering optimizations by wmy5555 (#13). */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-18
  * Observe controls and state attributes in the active conversation only.
  * A disappearing Stop button alone is not evidence of a successful reply. */
@@ -9,11 +10,13 @@ const taskTerminal=[taskDone,taskStop,taskError].join(',');
 const explicitEnd=[taskStop,taskError,'[data-turn-status="completed"]'].join(',');
 const taskApproval='[data-approval-pending="true"],[data-approval-request]:not([hidden]),[data-approval-prompt]:not([hidden]),[data-turn-status="waiting_for_approval"]';
 const hasApproval=node=>!!(node?.matches(taskApproval) || node?.querySelector(taskApproval));
-const taskDetails=[taskApproval,'[data-turn-summary-slot]','[data-turn-disclosure-button]','[data-tool-kind]','[data-activity-text-slot]','[data-test-status]','[data-changed-file-count]','[data-changed-file]'].join(',');
+// Approvals affect task liveness even when neither detail surface is visible.
+const taskDetails=['[data-turn-summary-slot]','[data-turn-disclosure-button]','[data-tool-kind]','[data-activity-text-slot]','[data-test-status]','[data-changed-file-count]','[data-changed-file]'].join(',');
+const needsTaskDetails=()=>config.taskIsland || (config.petWorkbench && config.mascot.enabled && moving());
 // Draft controls can prolong an observed turn but cannot start a task.
 const draftControl = 'button:is([aria-label="引导"],[aria-label="引導"],[aria-label="Steer" i],[aria-label="排队"],[aria-label="排隊"],[aria-label="Queue" i])';
 const taskControls=stopControl+','+draftControl;
-const taskMarkers=[taskControls,taskTerminal,taskDetails,'[data-turn-transcript]','[data-turn-status]'].join(',');
+const taskMarkers=[taskControls,taskTerminal,taskApproval,'[data-turn-transcript]','[data-turn-status]'].join(',');
 
 // Use only explicit metrics and the host's short activity status. Never infer
 // a test result from command output, a message, or the absence of an error.
@@ -133,7 +136,7 @@ function mountTaskSignals(rescan) {
           has(last,'[data-live-response-surface],[data-turn-status="running"]'))) tracking=last;
       wasBusy=true;
       phase='working';
-      if(config.taskIsland || config.petWorkbench) {
+      if(needsTaskDetails()) {
         details=readTaskDetails(tracking,owner,true);
         const slots=tracking?.querySelectorAll('[data-activity-text-slot]');
         watchActivity(slots?.[slots.length-1]);
