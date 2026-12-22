@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for v0.4.1. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for v0.3.11. */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-18
  * Keep native editing, removal, slider and model actions. Observe only the
@@ -119,18 +120,23 @@ function mountUsageCapsule(schedule) {
     const {trigger,panel}=details;
     const r=trigger.getBoundingClientRect();
     if(!r.width || !r.height)return closeDetails();
-    const w=panel.offsetWidth, h=panel.offsetHeight;
+    // This fixed panel lives on body, so its zoom can differ from the composer.
+    const zoom=panel.currentCSSZoom || 1;
+    const gap=8*zoom;
+    const maxWidth=Math.max(0,innerWidth/zoom-16)+'px';
+    if(panel.style.maxWidth!==maxWidth)panel.style.maxWidth=maxWidth;
+    const {width:w,height:h}=panel.getBoundingClientRect();
     const bounds=box.getBoundingClientRect();
-    const start=bounds.width>=w?Math.max(8,bounds.left):8;
-    const end=bounds.width>=w?Math.min(innerWidth-8,bounds.right):innerWidth-8;
+    const start=bounds.width>=w?Math.max(gap,bounds.left):gap;
+    const end=bounds.width>=w?Math.min(innerWidth-gap,bounds.right):innerWidth-gap;
     // In row mode leave the whole native toolbar accessible above the strip.
     const toolbar=bar.dataset.cpStats==='row' &&
       (anchor?.closest('[data-composer-trailing-controls]')||anchor)?.getBoundingClientRect();
-    const top=toolbar?.height?Math.min(r.top,toolbar.top-8):r.top;
-    const above=top>=h+16 || top>innerHeight-r.bottom;
+    const top=toolbar?.height?Math.min(r.top,toolbar.top-gap):r.top;
+    const above=top>=h+2*gap || top>innerHeight-r.bottom;
     panel.dataset.side=above?'top':'bottom';
-    panel.style.left=Math.max(start,Math.min(r.left+(r.width-w)/2,end-w))+'px';
-    panel.style.top=Math.max(8,Math.min(above?top-h-8:r.bottom+8,innerHeight-h-8))+'px';
+    panel.style.left=Math.max(start,Math.min(r.left+(r.width-w)/2,end-w))/zoom+'px';
+    panel.style.top=Math.max(gap,Math.min(above?top-h-gap:r.bottom+gap,innerHeight-h-gap))/zoom+'px';
   }
   function updateDetails(){
     if(!details)return;
@@ -353,17 +359,19 @@ function mountUsageCapsule(schedule) {
     let inline=false;
     if(slot?.width && slot.height && getComputedStyle(box).position!=='static'){
       const y=slot.top+slot.height/2;
-      const left=slot.left-9-bar.offsetWidth;
-      inline=left>rect.left+9 && y>rect.top+11 && y<rect.bottom-11;
+      // Client rectangles include ancestor CSS zoom. Offsets and inset styles do not.
+      const zoom=box.currentCSSZoom || 1;
+      const left=slot.left-(9+bar.offsetWidth)*zoom;
+      inline=left>rect.left+9*zoom && y>rect.top+11*zoom && y<rect.bottom-11*zoom;
       if(inline)for(const item of actions){
         const r=item.getBoundingClientRect();
-        if(r.width && r.right>left-6 && r.left<slot.left && r.bottom>y-11 && r.top<y+11){
+        if(r.width && r.right>left-6*zoom && r.left<slot.left && r.bottom>y-11*zoom && r.top<y+11*zoom){
           inline=false;break;
         }
       }
       if(inline){
-        bar.style.left=slot.left-rect.left-box.clientLeft-9+'px';
-        bar.style.top=y-rect.top-box.clientTop+box.scrollTop+'px';
+        bar.style.left=(slot.left-rect.left)/zoom-box.clientLeft-9+'px';
+        bar.style.top=(y-rect.top)/zoom-box.clientTop+box.scrollTop+'px';
       }
     }
     setAttr(bar,'data-cp-stats',inline?'inline':'row');

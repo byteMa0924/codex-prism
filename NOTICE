@@ -12,6 +12,8 @@ Obsidian Prism (`https://github.com/RMvdesi/obsidian-prism`) adapted cleanly for
 OpenAI Codex Desktop (Windows MSIX / Electron) starting on 2026-12-14.
 
 Notice of Modification (GPL-3.0 Section 5(a)):
+  - 2026-12-21 (v0.4.2) Paired application menu colors and adjusted smooth caret geometry for CSS zoom.
+  - 2026-12-21 (v0.4.1) Corrected usage bar and cache popup positioning under CSS zoom.
   - 2026-12-21 (v0.4.0) Integrated Linux support by Coooood147 (#16) and
     continued to the next dialog helper after early startup failures.
   - 2026-12-21 Preserved Linux login preferences on reinstall, added fallback
