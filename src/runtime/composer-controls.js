@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-23 by XiGuaOhh. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for v0.4.1. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for v0.3.11. */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-18
@@ -351,18 +352,22 @@ function mountUsageCapsule(schedule) {
     setAttr(bar,'data-cp-band',band);
     anchor=meter || model;
     const actions=box.querySelectorAll('button,[role="button"],[data-composer-leading-controls],'+menuTrigger);
-    watchControls([...(anchor?[anchor]:[]),...actions,...box.querySelectorAll('[data-composer-trailing-controls]')]);
+    watchControls([...(anchor?[anchor]:[]),...actions,...box.querySelectorAll('[data-composer-trailing-controls],[data-composer-input-layout],.ProseMirror')]);
     // Use the free gap before the native controls. Never change their widths,
     // reparent the ring or intercept its tooltip. Narrow boxes get a new row.
     const slot=anchor?.getBoundingClientRect();
     const rect=box.getBoundingClientRect();
-    let inline=false;
+    let inline=false, crowded=false;
     if(slot?.width && slot.height && getComputedStyle(box).position!=='static'){
       const y=slot.top+slot.height/2;
       // Client rectangles include ancestor CSS zoom. Offsets and inset styles do not.
       const zoom=box.currentCSSZoom || 1;
       const left=slot.left-(9+bar.offsetWidth)*zoom;
       inline=left>rect.left+9*zoom && y>rect.top+11*zoom && y<rect.bottom-11*zoom;
+      // A single-line editor shares the toolbar. Never paint over its typing area.
+      const input=box.querySelector('[data-composer-input-layout],.ProseMirror')?.getBoundingClientRect();
+      if(input?.width && input.bottom>y-11*zoom && input.top<y+11*zoom &&
+          input.right>left-6*zoom && input.left<slot.left)crowded=true;
       if(inline)for(const item of actions){
         const r=item.getBoundingClientRect();
         if(r.width && r.right>left-6*zoom && r.left<slot.left && r.bottom>y-11*zoom && r.top<y+11*zoom){
@@ -374,7 +379,8 @@ function mountUsageCapsule(schedule) {
         bar.style.top=(y-rect.top)/zoom-box.clientTop+box.scrollTop+'px';
       }
     }
-    setAttr(bar,'data-cp-stats',inline?'inline':'row');
+    if(crowded)closeDetails();
+    setAttr(bar,'data-cp-stats',crowded?'collapsed':inline?'inline':'row');
     updateDetails();
   }
   return {apply,render,release,reading,invalidate,checkView};
@@ -397,7 +403,7 @@ function mountComposerControls(onPicker) {
       const affects=selector=>ev.target.closest?.(selector) ||
         nodes.some(n=>n.nodeType===1 && (n.matches(selector)||n.querySelector(selector)));
       if (affects(traySel)) {railDirty=true;schedule();}
-      else if(ev.target===meter || affects(controls)) schedule();
+      else if(ev.target===meter || ev.attributeName?.includes('layout') || affects(controls)) schedule();
     }
   });
   function schedule(){
@@ -581,7 +587,7 @@ function mountComposerControls(onPicker) {
     box=next;
     usageBar.apply(box);
     railDirty=true;
-    changes.observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-describedby','aria-label','aria-expanded','data-visible-attachments']});
+    changes.observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-describedby','aria-label','aria-expanded','data-visible-attachments','data-composer-layout','data-composer-input-layout','data-rich-text-layout']});
     resize.observe(box);
     box.addEventListener('focusin',focus);
     update();
@@ -748,8 +754,37 @@ function mountTokenCalendar(){
   // The home view owns a single static calendar. A changing token counter
   // updates the totals and cell shades without rebuilding the grid or focus.
   let view,paint=0;
+  // The calendar is optional. Remember the space it needed before hiding it
+  // so that the resulting layout change cannot immediately show it again.
+  let fitFrame=0, restoreSpace=null;
+  const fitObserver=new ResizeObserver(scheduleFit);
+  function scheduleFit(){
+    if(!fitFrame && root)fitFrame=requestAnimationFrame(()=>{
+      fitFrame=0;
+      if(!root?.isConnected || !box?.isConnected)return;
+      const home=root.nextElementSibling;
+      if(!home)return;
+      const editor=box.getBoundingClientRect(), group=home.getBoundingClientRect();
+      const space=innerHeight-Math.max(editor.height,group.height);
+      if(restoreSpace!==null){
+        if(space<restoreSpace)return;
+        restoreSpace=null;
+        root.hidden=false;
+        scheduleFit();
+        return;
+      }
+      const excess=Math.max(editor.bottom,group.bottom)-innerHeight+8;
+      if(excess>0 && root.getBoundingClientRect().height>0){
+        restoreSpace=space+excess+2;
+        root.hidden=true;
+      }
+    });
+  }
   function clearCard(){
     if(!root)return;
+    fitObserver.disconnect();
+    win.removeEventListener('resize',scheduleFit);
+    cancelAnimationFrame(fitFrame);fitFrame=0;restoreSpace=null;
     clearTimeout(clock);cancelAnimationFrame(paint);paint=0;
     root.remove();root=view=null;
   }
@@ -869,6 +904,9 @@ function mountTokenCalendar(){
     root=el('section','cp-heat');
     root.id='codex-prism-heatmap';
     home.before(root);
+    fitObserver.observe(root);fitObserver.observe(home);fitObserver.observe(box);
+    win.addEventListener('resize',scheduleFit);
+    scheduleFit();
     render();
   }
   return {

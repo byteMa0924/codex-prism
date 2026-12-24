@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-23 by XiGuaOhh. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for v0.3.11. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-20. Rendering optimizations by wmy5555 (#13). */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-18
@@ -32,6 +33,7 @@ function mountConversation() {
     paper.reading(reading);
     resting=reading && config.onDemand;
     mascot.rest(resting);
+    syncDrift();
     if (resting && !streaming) {
       rim?.cancelPendingRaf();
       if (last) {cancelAnimationFrame(frameId); frameId=wakeUntil=0;}
@@ -122,10 +124,10 @@ function mountConversation() {
     }
     rim.rescanNow();
   }
-  // The home field keeps a slow clock of its own. Typing and sidebar
+  // The glyph field keeps a slow clock of its own. Typing and sidebar
   // traversal may cancel the full scene without cancelling the next glyph.
   function canDrift(){
-    return home && glyphs && glyphs.mode!=='none' && !disposed && !sleeping && !doc.hidden &&
+    return (home || (config.ripple==='all' && !resting)) && glyphs && glyphs.mode!=='none' && !disposed && !sleeping && !doc.hidden &&
       !away && !scrollingList && !config.performanceMode && moving();
   }
   function stopDrift(){
@@ -136,7 +138,7 @@ function mountConversation() {
   function syncDrift(){
     if(!canDrift())return stopDrift();
     if(driftTimer || driftFrame)return;
-    const delay=glyphs.mode==='2d'?200:resting?160:100;
+    const delay=!home ? 240 : glyphs.mode==='2d'?200:resting?160:100;
     driftTimer=setTimeout(()=>{
       driftTimer=0;
       if(!canDrift())return;
@@ -159,7 +161,7 @@ function mountConversation() {
     sky = glyphs = waves = layer = gridKey = pointer = null;
     skyKey=''; needsPaint=false; wakeUntil=last=0;
   }
-  function syncSky() {
+  function syncSky(fieldHost) {
     const field = !config.performanceMode && (config.ripple === 'all' || (home && config.ripple === 'home'));
     if (config.performanceMode && (sky || glyphs)) releaseSky();
     if (!pane || !config.enabled || config.intensity === 0 || (!config.ambientGlow && !field)) return releaseSky();
@@ -167,11 +169,11 @@ function mountConversation() {
       layer = doc.createElement('div');
       layer.className = 'cp-atmosphere';
       layer.setAttribute('aria-hidden','true');
-      pane.prepend(layer);
+      fieldHost.prepend(layer);
     }
     setAttr(layer,'data-home',+home);
     if (config.performanceMode) return;
-    const w = pane.clientWidth, h = pane.clientHeight;
+    const w = fieldHost.clientWidth, h = fieldHost.clientHeight;
     const key=[w,h,devicePixelRatio,home,field,config.ambientGlow].join('/');
     if (!w || !h || skyKey===key) return;
     skyKey=key;
@@ -355,7 +357,7 @@ function mountConversation() {
     if (!glyphs) return;
     const now = performance.now();
     if (!press && now - lastPointer < 30) return;
-    const r = pane.getBoundingClientRect();
+    const r = layer.getBoundingClientRect();
     pointer = { x: ev.clientX-r.left,y:ev.clientY-r.top };
     lastPointer = now;
     if (press) waves.disturb(Math.floor(pointer.x/7), Math.floor(pointer.y/15));
@@ -377,7 +379,11 @@ function mountConversation() {
     pendingScan=false;
     if (composer !== next) { endTyping(); endScroll(); releaseRim(); composer = next; rimDirty=true;pickerOpen=false; }
     if (pane !== main) { releaseSky(); pane = main; }
-    const targets = new Set([...candidates, ...(pane ? [pane] : [])]);
+    // A summary panel can resize independently of the outer window.
+    const split = next?.closest('[data-app-shell-main-pane][data-app-shell-workspace-layout="split"]');
+    const fieldHost = split && main?.contains(split) && split.clientWidth && split.clientHeight ? split : main;
+    if (layer && layer.parentElement !== fieldHost) releaseSky();
+    const targets = new Set([...candidates, ...(pane ? [pane,fieldHost] : [])]);
     syncThreadFade(composer);
     for (const el of observed) if (!targets.has(el)) { resize.unobserve(el); observed.delete(el); }
     for (const el of targets) if (!observed.has(el)) { observed.add(el); resize.observe(el); }
@@ -395,7 +401,7 @@ function mountConversation() {
     controls.apply(composer);
     glass.apply(composer);
     syncRim();
-    syncSky();
+    syncSky(fieldHost);
     if (start) {
       glyphs?.triggerLiftoffBurst();
       wake(1420);

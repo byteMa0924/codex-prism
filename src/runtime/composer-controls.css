@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-23 by XiGuaOhh. */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-18
  * Styles stay scoped to the composer and its two native portals. */
 html[data-codex-prism-enabled="1"] {
@@ -142,6 +143,7 @@ html[data-codex-prism-enabled="1"] [data-composer-surface-variant] .cp-usage {
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cp-ink) 9%,transparent);
   /* Above the native composer body (10) and below the caret and rim. */
   &[data-cp-stats="inline"] { position:absolute; z-index:11; transform:translate(-100%,-50%); }
+  &[data-cp-stats="collapsed"] { position:absolute; visibility:hidden; pointer-events:none; inset:0 auto auto 0; }
   &[data-cp-stats="row"] { position:static; margin:0 auto 8px; flex-wrap:wrap; justify-content:center; border-radius:12px; }
   & > span { display:inline-flex; align-items:center; gap:4px; padding:0 8px; }
   & > span > span { color:color-mix(in srgb,currentColor 82%,transparent); }
@@ -316,6 +318,7 @@ html[data-codex-prism-enabled="1"] [data-cp-context-panel] { backdrop-filter:non
   }
 }
 /* A normal-flow home card. No backdrop filters, animations or input overlays. */
+#codex-prism-heatmap[hidden] { display:none!important; }
 #codex-prism-heatmap {
   --hm-muted:color-mix(in srgb,var(--cp-ink) 69%,var(--cp-card));
   --hm-gap:3px;

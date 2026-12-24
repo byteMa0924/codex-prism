@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-23 by XiGuaOhh. */
 /* Codex Prism · GPL-3.0-only · 2026-12-14
  * The stage is a sibling of the clipped editor, never part of its editable DOM. */
 const petKinds = Object.freeze(['cat','clawd','dragon','whale']);
@@ -94,7 +95,12 @@ function mountMascotCompanion() {
         placementFrame=requestAnimationFrame(()=>stage.removeAttribute('data-cp-placing'));
       });
       if (getComputedStyle(anchor).position === 'static') anchor.setAttribute('data-cp-stage-parent', '');
+      // Preserve the bottom only for readers already following the last turn.
+      const rail=anchor.closest('[data-thread-scroll-footer]')?.closest('[data-app-action-timeline-scroll]');
+      const pinned=rail?.clientHeight>0 &&
+        rail.scrollHeight-rail.clientHeight-rail.scrollTop<=1;
       anchor.append(stage);
+      if(pinned && rail.scrollHeight-rail.clientHeight-rail.scrollTop>1) rail.scrollTop=rail.scrollHeight;
     }
     const nextTask=moving() && pet.taskReactions ? task : 'idle';
     if (live!==nextTask || !moving() || !pet.taskReactions) {

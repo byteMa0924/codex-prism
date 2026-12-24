@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-23 by XiGuaOhh. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-20. Windows update recovery by Ghost1827 (#14). */
 /**
  * Codex Prism — Dynamic OpenAI Codex Package & CDP Endpoint Discovery
@@ -22,6 +23,8 @@ const POWERSHELL_EXE = path.join(
   'powershell.exe'
 );
 
+// Keep the last verified path in memory only while the same stale file remains.
+let recovered = null;
 let cachedProbe = null;
 let cachedProbeAt = 0;
 
@@ -123,7 +126,7 @@ export async function verifyLoopbackEndpoint(port, expectedWsPath, { verifyProce
     const wsUrl = new URL(String(info?.webSocketDebuggerUrl || ''));
     if (
       wsUrl.protocol !== 'ws:' ||
-      wsUrl.hostname !== '127.0.0.1' || wsUrl.username || wsUrl.password ||
+      wsUrl.search || wsUrl.hash || wsUrl.hostname !== '127.0.0.1' || wsUrl.username || wsUrl.password ||
       Number(wsUrl.port) !== port ||
       (expectedWsPath && wsUrl.pathname !== expectedWsPath)
     ) {
@@ -142,6 +145,12 @@ export async function verifyLoopbackEndpoint(port, expectedWsPath, { verifyProce
 export async function discoverActiveCodexEndpoint({ verifyProcessOwner = false } = {}) {
   const fast = findPackagedPortFileFast();
   const details = fast ? readPortFileDetails(fast.portFile) : null;
+  const fileKey = details ? details.port + details.wsPath : '';
+  if (recovered && !verifyProcessOwner && recovered.fileKey === fileKey &&
+      await verifyLoopbackEndpoint(recovered.endpoint.port, recovered.endpoint.wsPath)) {
+    return recovered.endpoint;
+  }
+  recovered = null;
   if (details) {
     const ok = await verifyLoopbackEndpoint(details.port, details.wsPath, { verifyProcessOwner });
     if (ok) {
@@ -153,6 +162,21 @@ export async function discoverActiveCodexEndpoint({ verifyProcessOwner = false }
         packageFamily: fast.packageFamily,
       };
     }
+  }
+  // Never write the desktop profile. Only fall back to a verified packaged
+  // endpoint and keep the original file as the preferred source on every poll.
+  if (process.platform === 'win32') {
+    try {
+      const pkg = await probeCodexPackage({ force: verifyProcessOwner || Date.now() - cachedProbeAt > 15000 });
+      const port = pkg?.activePort, wsPath = pkg?.activeBrowserPath;
+      if (pkg?.ok && Number.isInteger(port) && port>0 && port<=65535 &&
+          /^\/devtools\/browser\/[a-fA-F0-9-]{36}$/.test(wsPath) &&
+          await verifyLoopbackEndpoint(port, wsPath, {verifyProcessOwner})) {
+        const endpoint = { reachable: true, port, wsPath, portFile: pkg.portFile, packageFamily: pkg.packageFamily };
+        if (verifyProcessOwner) recovered = { fileKey, endpoint };
+        return endpoint;
+      }
+    } catch { /* missing package or ambiguous listener: stay disconnected */ }
   }
   return {
     reachable: false,

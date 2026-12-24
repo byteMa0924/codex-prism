@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-23 by XiGuaOhh. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for Wallpaper Engine support. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-20. Windows update recovery by Ghost1827 (#14). */
 /**
@@ -396,7 +397,8 @@ export async function runDaemon({ homeDir = os.homedir() } = {}) {
       if (Date.now() - lastBareCheckAt > 15000) {
         lastBareCheckAt = Date.now();
         try {
-          const info = await probeCodexPackage({ force: true });
+          // Windows discovery already refreshes its package probe on this interval.
+          const info = await probeCodexPackage({ force: process.platform !== 'win32' });
           bareCodexRunning = Boolean(info?.bareCodexRunning);
           recover(info);
         } catch {
