@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-24 by jjj-n. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-23 by XiGuaOhh. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for v0.4.2. */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-21 by XiGuaOhh for v0.4.1. */
@@ -2419,6 +2420,127 @@ test('the island, a single perimeter sweep and workbench use live evidence and s
   await page.waitForSelector('#codex-prism-task-island',{state:'detached',timeout:3600});
   assert.equal(await page.locator('.cp-task-flow').count(),0);
 });
+test('Pets stand above the active composer rail as steering messages wrap and collapse',async t=>{
+  const page=await fixture(t,{motionLevel:'off',mascot:{enabled:true,group:'pair',size:'sm'}});
+  page.setDefaultTimeout(3000);
+  const stage=page.locator('#codex-prism-mascot-host');
+  await stage.waitFor();
+  await page.evaluate(()=>{
+    const host=document.querySelector('#codex-prism-mascot-host');
+    window.originalStage=host;
+    const anchor=host.parentElement;
+    const root=anchor.parentElement;
+    root.dataset.codexComposerRoot='';
+    root.style.zoom='1.25';
+    anchor.insertAdjacentHTML('beforebegin','<div data-composer-rail data-composer-rail-placement="above" style="margin-bottom:-6px"><div data-composer-rail-item style="height:42px">Steer</div></div>');
+  });
+  const rail=page.locator('[data-composer-rail]');
+  const clear=()=>page.waitForFunction(()=>{
+    const pets=document.getElementById('codex-prism-mascot-host').getBoundingClientRect();
+    const area=document.querySelector('[data-composer-rail]').getBoundingClientRect();
+    return area.top-pets.bottom>=2 && area.top-pets.bottom<12;
+  });
+  await clear();
+  assert.equal(await stage.locator('[data-mascot-id]').count(),2);
+  await rail.locator('[data-composer-rail-item]').evaluate(n=>n.style.height='112px');
+  await clear();
+  await rail.locator('[data-composer-rail-item]').evaluate(n=>n.style.height='32px');
+  await clear();
+  const home=()=>page.waitForFunction(()=>getComputedStyle(originalStage).top==='-75px');
+  await rail.evaluate(n=>n.dataset.composerRailPlacement='below');
+  await home();
+  await rail.evaluate(n=>n.dataset.composerRailPlacement='above');
+  await clear();
+  await rail.evaluate(n=>n.remove());
+  await home();
+  assert.ok(await stage.evaluate(n=>n===originalStage));
+});
+
+async function steeringFixture(t){
+  const page=await fixture(t,workSettings);
+  page.setDefaultTimeout(3000);
+  await runningTab(page,'local',turnA,'Working');
+  await untilTask(page,'working');
+  await page.evaluate(()=>{
+    const turn=document.querySelector('[data-turn-transcript]');
+    const surface=document.querySelector('[data-composer-surface-variant]').getBoundingClientRect();
+    turn.style.cssText='position:fixed;right:'+(innerWidth-surface.right)+'px;bottom:'+(innerHeight-surface.top+7)+'px;width:300px';
+    turn.insertAdjacentHTML('beforeend','<div data-user-message-bubble style="height:48px">Steer</div>');
+  });
+  const check=()=>page.waitForFunction(()=>{
+    const stage=document.getElementById('codex-prism-mascot-host').getBoundingClientRect();
+    const bubble=[...document.querySelectorAll('[data-user-message-bubble]')].at(-1).getBoundingClientRect();
+    return bubble.top-stage.bottom>=2 && bubble.top-stage.bottom<12;
+  });
+  await check();
+  await page.locator('[data-user-message-bubble]').evaluate(n=>n.style.height='128px');
+  await check();
+  const home=()=>page.waitForFunction(()=>{
+    const style=getComputedStyle(document.getElementById('codex-prism-mascot-host'));
+    return style.visibility==='visible' && style.top==='-75px';
+  });
+  return {page,check,home};
+}
+
+test('Pets clear a steering bubble at the foot of the live turn and return once it moves away',async t=>{
+  const {page,home}=await steeringFixture(t);
+  await page.locator('article').evaluate(n=>n.insertAdjacentHTML('beforeend','<div style="height:110px">Reply</div>'));
+  await home();
+});
+
+test('Pets yield when a steering bubble leaves no room and return when it shrinks',async t=>{
+  const {page,check}=await steeringFixture(t);
+  const stage=page.locator('#codex-prism-mascot-host');
+  const bubble=page.locator('[data-user-message-bubble]');
+  const editor=page.locator('[data-composer-surface-variant]');
+  const before=await editor.boundingBox();
+  await bubble.evaluate(n=>n.style.height='1150px');
+  await stage.waitFor({state:'hidden'});
+  assert.equal(await stage.count(),1);
+  assert.deepEqual(await editor.boundingBox(),before);
+  await bubble.evaluate(n=>n.style.height='128px');
+  await stage.waitFor({state:'visible'});
+  await check();
+});
+
+test('Pets return home when a steering turn moves without resizing',async t=>{
+  const {page,check,home}=await steeringFixture(t);
+  const turn=page.locator('[data-turn-transcript]');
+  await turn.evaluate(n=>n.style.transform='translateY(-180px)');
+  await home();
+  await turn.evaluate(n=>n.style.transform='');
+  await check();
+});
+
+test('Streaming activity reuses the steering bubble until a newer message arrives',async t=>{
+  const {page,check}=await steeringFixture(t);
+  const counts=await page.evaluate(async()=>{
+    const turn=document.querySelector('[data-turn-transcript]');
+    const slot=turn.querySelector('[data-activity-text-slot]');
+    const bubble=turn.querySelector('[data-user-message-bubble]');
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await frame();await frame();
+    const query=turn.querySelectorAll,rect=bubble.getBoundingClientRect;
+    let scans=0,reads=0;
+    turn.querySelectorAll=function(selector){
+      if(selector==='[data-user-message-bubble]')scans++;
+      return query.call(this,selector);
+    };
+    bubble.getBoundingClientRect=function(){reads++;return rect.call(this);};
+    for(let i=0;i<10;i++){
+      slot.textContent='Working '+i;
+      await frame();await frame();
+    }
+    return {scans,reads};
+  });
+  assert.deepEqual(counts,{scans:0,reads:0});
+  const turn=page.locator('[data-turn-transcript]');
+  await turn.evaluate(n=>n.insertAdjacentHTML('beforeend','<div data-user-message-bubble style="height:80px">Next</div>'));
+  await check();
+  await turn.evaluate(n=>n.lastElementChild.remove());
+  await check();
+});
+
 test('draft controls keep the current task running until its final response',async t=>{
   const page=await fixture(t,workSettings);
   const island=page.locator('#codex-prism-task-island');

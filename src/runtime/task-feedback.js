@@ -1,3 +1,4 @@
+/* Codex Prism · GPL-3.0-only · Modified 2026-12-24 by jjj-n. */
 /* Codex Prism · GPL-3.0-only
  * One passive view of the current turn. No click handlers on the app's
  * controls, no reading messages, no simulated sends or approvals. */
@@ -338,7 +339,7 @@ function mountTaskFeedback(away) {
       lastPhase=phase;
     }
     if(!config.taskFlow||!moving())stopFlow();
-    mascot.apply(box,phase,state.activity,!!demo);
+    mascot.apply(box,phase,state.activity,!!demo,live.busy?live.turn:null);
     updateIsland(state);
   }
   let demoTimer;
